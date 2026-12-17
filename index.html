@@ -39,14 +39,19 @@ header h1{font:26px Georgia,serif;flex:1}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#sync.busy:before{animation:none}}
 #retry{border:none;background:var(--accent);color:white;padding:10px 16px;border-radius:20px}
-#analysisText{line-height:1.5;margin:10px 0;white-space:pre-line}
-#analyze{border:0;background:var(--accent);color:white;border-radius:20px;padding:10px 16px}
-#analyze:disabled{opacity:.55}
+#analysisPanel{margin:0 0 16px;padding:14px 16px;background:var(--card);border-left:3px solid var(--accent)}
+#analysisPanel h2{color:var(--accent);font-size:18px;margin:0}
+#analysisStamp{color:var(--muted);font-size:12px}
+#analysisText{line-height:1.45;margin-top:6px;overflow-wrap:anywhere}
 </style></head><body><main class="app">
 <header><h1>Rose Lab</h1><span id="updated">Загрузка…</span><button id="settingsBtn" class="iconbtn" aria-label="Настройки">⚙</button></header>
 <section id="dashboard">
 <div class="hero"><div><h2>Роза Кордана</h2><div id="health" role="status">Ждём замер</div>
 <small>Влажность почвы <span id="currentMoisture">—</span></small></div><svg viewBox="0 0 160 185" aria-label="Розовая роза"><path d="M66 184Q103 101 73 55M78 151L39 116M85 125L132 92" fill="none" stroke="#486544" stroke-width="3"/><g fill="#507652"><path d="M75 149Q27 154 12 104Q65 102 75 149"/><path d="M87 124Q97 79 156 81Q134 127 87 124"/><path fill="#86a075" d="M71 177Q86 136 139 142Q118 182 71 177M82 108Q48 107 41 78Q75 77 82 108"/></g><path d="M16 107L73 148M89 123L150 84M74 175L134 144" stroke="#c3cc95" fill="none"/><g transform="translate(75 48) rotate(-17)"><path transform="rotate(0) scale(1.000)" fill="#ec968f" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(137) scale(0.945)" fill="#f6b6a7" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(274) scale(0.890)" fill="#de7776" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(411) scale(0.835)" fill="#ed9487" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(548) scale(0.780)" fill="#c65360" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(685) scale(0.725)" fill="#ec968f" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(822) scale(0.670)" fill="#f6b6a7" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(959) scale(0.615)" fill="#de7776" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(1096) scale(0.560)" fill="#ed9487" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(1233) scale(0.505)" fill="#c65360" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(1370) scale(0.450)" fill="#ec968f" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(1507) scale(0.395)" fill="#f6b6a7" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(1644) scale(0.340)" fill="#de7776" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(1781) scale(0.285)" fill="#ed9487" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(1918) scale(0.230)" fill="#c65360" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path transform="rotate(2055) scale(0.175)" fill="#ec968f" stroke="#ffd0b6" stroke-width="1.3" d="M-5 20C-39 17-62-28-28-35C-6-38 14-50 30-29Q49 5-5 20"/><path fill="#a8334e" d="M-7 0Q0-12 9-2Q1 12-7 0"/></g></svg></div>
+<section id="analysisPanel" class="panel hidden" aria-label="Совет Rose AI">
+<div class="panelhead"><h2>Rose AI</h2><small id="analysisStamp"></small></div>
+<div id="analysisText" role="status"></div>
+</section>
 <div id="sync" class="cold busy"><span id="syncText" role="status">Загружаем измерения…</span><button id="retry" class="hidden">Повторить</button></div>
 <div id="plots" class="hidden">
 <div class="periods"><button data-hours="24" class="active">Сутки</button><button data-hours="72">3 дня</button><button data-hours="168">Неделя</button><button data-hours="720">Месяц</button><button data-hours="0">Всё</button></div>
@@ -63,11 +68,6 @@ header h1{font:26px Georgia,serif;flex:1}
 <section class="mini"><div class="panelhead"><h2>Проводимость EC</h2><span id="ec">—</span></div><canvas id="ecChart" role="img" aria-label="Проводимость EC, мкСм/см"></canvas></section>
 
 <div class="panel forecast"><div id="forecastText"></div><small id="details"></small></div>
-<section id="analysisPanel" class="panel hidden">
-<div class="panelhead"><h2>Rose AI</h2><button id="analyze">Анализировать</button></div>
-<div id="analysisText" role="status"></div>
-<small id="analysisStamp">По последним замерам · запрос к ИИ по кнопке</small>
-</section>
 <div class="notice">Mi Flora · <span id="floraTime"></span><br><span id="apiStatus">Загружаем измерения…</span></div>
 </div>
 </section>
@@ -108,7 +108,7 @@ async function checkTelegramAccess(){
      return;
    }
    isAdmin=result.isAdmin===true;
-   $('analysisPanel').classList.toggle('hidden',!isAdmin);
+   if(isAdmin)autoAdvice();
     updateSettingsControls();
    status.textContent=isAdmin?'✓ Администратор · Telegram подтверждён':'Режим просмотра · Telegram подтверждён';
  }catch(error){
@@ -146,44 +146,47 @@ function sensorValues(row){
   }
   return result;
 }
-function summaryForAI(){
+let adviceBusy=false,adviceAt=0,adviceSample=0,adviceThreshold=null;
+function currentAdvice(){
   const last=samples.at(-1);
-  if(!last || Date.now()-last.t>1800000 || last.t>Date.now()+60000)return null;
-  const day=samples.filter(x=>x.t>=last.t-86400000);
-  return {time:Math.floor(last.t/1000),weight:last.w,threshold:cfg.threshold,
-    moisture_pct:last.moisture,light_lux:last.light,temperature_c:last.temperature,ec_us_cm:last.ec,
-    samples:day.length,period_hours:+((last.t-day[0].t)/3600000).toFixed(2),
-    weight_change_g:day.length>1?+(last.w-day[0].w).toFixed(2):null};
+  return last && Date.now()-last.t<=1800000 && Date.now()-last.t>=-60000 &&
+    Date.now()-adviceSample<=1800000 && adviceThreshold===cfg.threshold &&
+    adviceSample>=Math.floor(last.t/1000)*1000;
 }
-let analysisTime=0;
-$('analyze').onclick=async()=>{
-  if(!isAdmin||!tg?.initData)return;
-  const summary=summaryForAI(),text=$('analysisText'),button=$('analyze');
-  if(!summary){text.textContent='Дождитесь свежего замера.';return}
-  button.disabled=true;
-  text.textContent='Анализирую показания…';
-  $('analysisStamp').textContent='Замер · '+fmtFull(summary.time*1000);
+async function autoAdvice(){
+  if(!isAdmin||!tg?.initData||adviceBusy||document.hidden||!samples.length)return;
+  const panel=$('analysisPanel'),text=$('analysisText'),stamp=$('analysisStamp');
+  panel.classList.toggle('hidden',false);
+  if(Date.now()-samples.at(-1).t>1800000){
+    text.textContent='Жду свежих показаний датчиков.';stamp.textContent='';return;
+  }
+  if(currentAdvice()&&Date.now()-adviceAt<600000)return;
+  adviceBusy=true;
+  stamp.textContent='';
+  text.textContent='Сравниваю последние замеры с историей…';
   try{
     const response=await fetch('https://roselab.webtm.ru/v1/analysis',{
       method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
-      body:JSON.stringify({initData:tg.initData,summary}),signal:AbortSignal.timeout(45000)});
+      body:JSON.stringify({initData:tg.initData,latest:Math.floor(samples.at(-1).t/1000)}),signal:AbortSignal.timeout(55000)});
     if(!response.ok){
-      text.textContent=({403:'Откройте приложение заново через Telegram.',409:'Обновите замеры.',
-        429:'Повторите через 10 минут.'})[response.status]||'ИИ временно недоступен. Прогноз по весу работает отдельно.';
+      text.textContent=({403:'Откройте приложение заново через Telegram.',409:'Жду свежих показаний датчиков.',
+        429:'Анализ уже выполняется. Совет обновится при следующем входе.'})[response.status]||'Совет пока недоступен. Прогноз по весу есть под графиками.';
       return;
     }
     const result=await response.json();
-    if(result.time!==summaryForAI()?.time){text.textContent='Данные изменились. Запросите анализ заново.';return}
-    analysisTime=result.time;
+    adviceSample=result.time*1000;
+    adviceThreshold=result.threshold;
+    if(!currentAdvice()){text.textContent='Показания обновились. Прогноз по весу — под графиками.';return}
+    adviceAt=Date.now();
+    stamp.textContent='По замеру в '+fmtTime(adviceSample);
     text.textContent=result.text;
-  }catch{ text.textContent='Нет ответа от Rose AI. Попробуйте позже.' }
-  finally{button.disabled=false}
-};
+  }catch{ text.textContent='Rose AI пока недоступен. Прогноз по весу — под графиками.' }
+  finally{adviceBusy=false}
+}
 function render(){
-  if(analysisTime && analysisTime!==summaryForAI()?.time){
-    analysisTime=0;
-    $('analysisText').textContent='';
-    $('analysisStamp').textContent='Нужен новый анализ';
+  if(adviceSample&&!currentAdvice()&&!adviceBusy){
+    $('analysisPanel').classList.toggle('hidden',true);
+    adviceSample=0;
   }
   const latest=samples.at(-1),flora=samples.findLast(x=>Object.keys(units).some(k=>k in x));
   const stale=!latest || Date.now()-latest.t>1800000;
@@ -365,6 +368,7 @@ async function refresh(){
   $('apiStatus').textContent='Данные из Google Sheets. Обновление каждые 10 минут.';
   render();
   saveCache();
+  if(!adviceAt && !adviceBusy)autoAdvice();
   return true;
  }catch(err){
   syncState(false,loaded?'Не удалось обновить. Показаны сохранённые замеры.':'Не удалось загрузить измерения.');
@@ -398,6 +402,11 @@ $('save').onclick=saveSettings;
 $('settingsBtn').onclick=()=>{$('dashboard').classList.add('hidden');$('settings').classList.remove('hidden');$('threshold').value=cfg.threshold;$('window').value=cfg.window;$('warning').value=cfg.warning;$('settingsStatus').textContent='';updateSettingsControls()};
 $('back').onclick=()=>{$('settings').classList.add('hidden');$('dashboard').classList.remove('hidden');render()};
 document.querySelectorAll('[data-hours]').forEach(b=>b.onclick=()=>{selectedTime=null;hours=Number(b.dataset.hours);document.querySelectorAll('[data-hours]').forEach(x=>x.classList.toggle('active',x===b));draw()});
-window.addEventListener('resize',draw);checkTelegramAccess();startDashboard();setInterval(refresh,600000);
+window.addEventListener('resize',draw);checkTelegramAccess();startDashboard();
+document.addEventListener('visibilitychange',async()=>{
+  if(!document.hidden && isAdmin && (!currentAdvice() || Date.now()-adviceAt>=600000)){
+    await refresh();autoAdvice();
+  }
+});setInterval(refresh,600000);
 setInterval(()=>{if(samples.length && Date.now()-samples.at(-1).t>1800000 && $('health').className)render()},60000);
 </script></body></html>

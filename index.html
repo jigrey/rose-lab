@@ -39,6 +39,9 @@ header h1{font:26px Georgia,serif;flex:1}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#sync.busy:before{animation:none}}
 #retry{border:none;background:var(--accent);color:white;padding:10px 16px;border-radius:20px}
+#analysisText{line-height:1.5;margin:10px 0;white-space:pre-line}
+#analyze{border:0;background:var(--accent);color:white;border-radius:20px;padding:10px 16px}
+#analyze:disabled{opacity:.55}
 </style></head><body><main class="app">
 <header><h1>Rose Lab</h1><span id="updated">Загрузка…</span><button id="settingsBtn" class="iconbtn" aria-label="Настройки">⚙</button></header>
 <section id="dashboard">
@@ -60,6 +63,11 @@ header h1{font:26px Georgia,serif;flex:1}
 <section class="mini"><div class="panelhead"><h2>Проводимость EC</h2><span id="ec">—</span></div><canvas id="ecChart" role="img" aria-label="Проводимость EC, мкСм/см"></canvas></section>
 
 <div class="panel forecast"><div id="forecastText"></div><small id="details"></small></div>
+<section id="analysisPanel" class="panel hidden">
+<div class="panelhead"><h2>Rose AI</h2><button id="analyze">Анализировать</button></div>
+<div id="analysisText" role="status"></div>
+<small id="analysisStamp">По последним замерам · запрос к ИИ по кнопке</small>
+</section>
 <div class="notice">Mi Flora · <span id="floraTime"></span><br><span id="apiStatus">Загружаем измерения…</span></div>
 </div>
 </section>
@@ -100,6 +108,7 @@ async function checkTelegramAccess(){
      return;
    }
    isAdmin=result.isAdmin===true;
+   $('analysisPanel').classList.toggle('hidden',!isAdmin);
     updateSettingsControls();
    status.textContent=isAdmin?'✓ Администратор · Telegram подтверждён':'Режим просмотра · Telegram подтверждён';
  }catch(error){
@@ -137,7 +146,45 @@ function sensorValues(row){
   }
   return result;
 }
+function summaryForAI(){
+  const last=samples.at(-1);
+  if(!last || Date.now()-last.t>1800000 || last.t>Date.now()+60000)return null;
+  const day=samples.filter(x=>x.t>=last.t-86400000);
+  return {time:Math.floor(last.t/1000),weight:last.w,threshold:cfg.threshold,
+    moisture_pct:last.moisture,light_lux:last.light,temperature_c:last.temperature,ec_us_cm:last.ec,
+    samples:day.length,period_hours:+((last.t-day[0].t)/3600000).toFixed(2),
+    weight_change_g:day.length>1?+(last.w-day[0].w).toFixed(2):null};
+}
+let analysisTime=0;
+$('analyze').onclick=async()=>{
+  if(!isAdmin||!tg?.initData)return;
+  const summary=summaryForAI(),text=$('analysisText'),button=$('analyze');
+  if(!summary){text.textContent='Дождитесь свежего замера.';return}
+  button.disabled=true;
+  text.textContent='Анализирую показания…';
+  $('analysisStamp').textContent='Замер · '+fmtFull(summary.time*1000);
+  try{
+    const response=await fetch('https://roselab.webtm.ru/v1/analysis',{
+      method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+      body:JSON.stringify({initData:tg.initData,summary}),signal:AbortSignal.timeout(45000)});
+    if(!response.ok){
+      text.textContent=({403:'Откройте приложение заново через Telegram.',409:'Обновите замеры.',
+        429:'Повторите через 10 минут.'})[response.status]||'ИИ временно недоступен. Прогноз по весу работает отдельно.';
+      return;
+    }
+    const result=await response.json();
+    if(result.time!==summaryForAI()?.time){text.textContent='Данные изменились. Запросите анализ заново.';return}
+    analysisTime=result.time;
+    text.textContent=result.text;
+  }catch{ text.textContent='Нет ответа от Rose AI. Попробуйте позже.' }
+  finally{button.disabled=false}
+};
 function render(){
+  if(analysisTime && analysisTime!==summaryForAI()?.time){
+    analysisTime=0;
+    $('analysisText').textContent='';
+    $('analysisStamp').textContent='Нужен новый анализ';
+  }
   const latest=samples.at(-1),flora=samples.findLast(x=>Object.keys(units).some(k=>k in x));
   const stale=!latest || Date.now()-latest.t>1800000;
   $('updated').textContent=latest?(stale?fmtFull(latest.t):'Обновлено в '+fmtTime(latest.t)):'Нет данных';

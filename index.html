@@ -144,6 +144,8 @@ function render(){
 let selectedTime=null;
 $('cursor').oninput=()=>{selectedTime=visibleRows()[Number($('cursor').value)]?.t??null;draw()};
 function visibleRows(){const cutoff=hours?Date.now()-hours*3600000:0;return samples.filter(r=>r.t>=cutoff)}
+// Соединяем соседние реальные точки только на графике.
+const maxChartGapMs=45*60000;
 function draw(){
  const rows=visibleRows(),slider=$('cursor');
  const index=rows.findIndex(r=>r.t===selectedTime);
@@ -191,9 +193,9 @@ function draw(){
      c.strokeStyle=ink;c.lineWidth=2;c.setLineDash(secondary?[5,3]:[]);c.beginPath();
      let prev=null;
      for(const r of rows){
-       if(r[field]==null){prev=null;continue}
+       if(r[field]==null)continue;
        const x=X(r.t),y=Y(r[field]);
-       if(prev && r.t-prev.t<=1800000)c.lineTo(x,y);
+       if(prev && r.t-prev.t<=maxChartGapMs)c.lineTo(x,y);
        else {c.moveTo(x,y);c.fillRect(x-1,y-1,2,2)}
        prev=r;
      }

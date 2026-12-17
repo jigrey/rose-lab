@@ -72,7 +72,7 @@ header h1{font:26px Georgia,serif;flex:1}
 </div>
 </section>
 <div id="authStatus" class="authbadge" role="status">Проверяем доступ Telegram…</div>
-<section id="settings" class="hidden"><div class="panel"><div class="panelhead"><h2>Настройки</h2><button id="back" class="iconbtn" aria-label="Назад">×</button></div><label class="field">Порог полива, г <input id="threshold" type="number" min="1" step="1" value="550"></label><label class="field">Окно расчёта, ч <input id="window" type="number" min="1" max="168" value="24"></label><label class="field">Предупредить за, ч <input id="warning" type="number" min="1" max="168" value="6"></label><label class="field">Telegram-уведомления <input id="alerts" type="checkbox" checked></label><label class="field">Повторные напоминания <input id="repeats" type="checkbox" checked></label><button id="save" class="save" disabled>Сохранить настройки</button><div id="settingsStatus" class="status" role="status"></div><p class="notice">Параметры прогноза сохраняются в Google Apps Script. Telegram-уведомления и повторные напоминания подключим позже.</p></div></section>
+<section id="settings" class="hidden"><div class="panel"><div class="panelhead"><h2>Настройки</h2><button id="back" class="iconbtn" aria-label="Назад">×</button></div><label class="field">Порог полива, г <input id="threshold" type="number" min="1" step="1" value="550"></label><label class="field">Окно расчёта, ч <input id="window" type="number" min="1" max="168" value="24"></label><label class="field">Предупредить за, ч <input id="warning" type="number" min="1" max="168" value="6"></label><label class="field">Telegram-уведомления <input id="alerts" type="checkbox" disabled></label><label class="field">Повторные напоминания <input id="repeats" type="checkbox" disabled></label><button id="save" class="save" disabled>Сохранить настройки</button><div id="settingsStatus" class="status" role="status"></div><p class="notice">Параметры прогноза сохраняются в Google Apps Script. Проверка каждые 10 минут. Повтор через 6 часов. С 23:00 до 08:00 МСК уведомления не приходят.</p></div></section>
 </main><script>
  'use strict';
 const API='https://script.google.com/macros/s/AKfycbygcRjbEJqHln-QL5OmA3P0pKHcCUZHdYkqZ10_mTsC836u1KEFb27iH-drKLiJXQaCMQ/exec';
@@ -81,11 +81,25 @@ const SETTINGS_API='https://rose-lab-api.s-naumov-nyc.workers.dev/settings';
 const tg=window.Telegram?.WebApp;try{tg?.ready();tg?.expand()}catch(_){}
 const $=id=>document.getElementById(id);
 let cfg={threshold:550,window:24,warning:6},samples=[],hours=24,loaded=false,latestRate=null;
-let isAdmin=false,settingsBusy=false;
+let isAdmin=false,settingsBusy=false,alertsReady=false;
+async function alertSettings(save=false){
+ const body={initData:tg.initData};
+ if(save)Object.assign(body,{alerts:$('alerts').checked,repeats:$('repeats').checked});
+ const r=await fetch('https://roselab.webtm.ru/v1/alerts',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+ if(!r.ok)throw Error('Не удалось получить подтверждение от сервера уведомлений');
+ const prefs=await r.json();
+ $('alerts').checked=prefs.alerts===true;
+ $('repeats').checked=prefs.repeats===true;
+ alertsReady=true;
+ updateSettingsControls();
+}
+$('alerts').onchange=()=>updateSettingsControls();
 ['threshold','window','warning','alerts','repeats'].forEach(id=>$(id).disabled=true);
 function updateSettingsControls(){
  const editable=isAdmin&&!settingsBusy&&Boolean(tg?.initData);
  ['threshold','window','warning'].forEach(id=>$(id).disabled=!editable);
+ $('alerts').disabled=!editable||!alertsReady;
+ $('repeats').disabled=!editable||!alertsReady||!$('alerts').checked;
  $('save').disabled=!editable;
  $('save').textContent=settingsBusy?'Сохраняем…':'Сохранить настройки';
 }
@@ -108,7 +122,10 @@ async function checkTelegramAccess(){
      return;
    }
    isAdmin=result.isAdmin===true;
-   if(isAdmin)autoAdvice();
+   if(isAdmin){
+     autoAdvice();
+     alertSettings().catch(()=>{$('settingsStatus').textContent='Настройки уведомлений пока недоступны.'});
+   }
     updateSettingsControls();
    status.textContent=isAdmin?'✓ Администратор · Telegram подтверждён':'Режим просмотра · Telegram подтверждён';
  }catch(error){
@@ -404,12 +421,13 @@ async function saveSettings(){
    }
    if(!await refresh())throw new Error('Не удалось перечитать настройки');
    if(cfg.threshold!==threshold||cfg.window!==windowHours||cfg.warning!==warning)throw new Error('Не удалось подтвердить новые значения при чтении API');
-   $('settingsStatus').textContent='✓ Настройки сохранены и проверены через Google Sheets API.';
+   if(alertsReady)await alertSettings(true);
+   $('settingsStatus').textContent=alertsReady?'✓ Настройки сохранены.':'Параметры полива сохранены. Уведомления не изменены.';
  }catch(error){$('settingsStatus').textContent='Не удалось подтвердить сохранение: '+error.message+'. Проверь значения после обновления страницы.';}
  finally{settingsBusy=false;updateSettingsControls();}
 }
 $('save').onclick=saveSettings;
-$('settingsBtn').onclick=()=>{$('dashboard').classList.add('hidden');$('settings').classList.remove('hidden');$('threshold').value=cfg.threshold;$('window').value=cfg.window;$('warning').value=cfg.warning;$('settingsStatus').textContent='';updateSettingsControls()};
+$('settingsBtn').onclick=()=>{if(isAdmin&&!alertsReady)alertSettings().catch(()=>{$('settingsStatus').textContent='Настройки уведомлений пока недоступны.'});$('dashboard').classList.add('hidden');$('settings').classList.remove('hidden');$('threshold').value=cfg.threshold;$('window').value=cfg.window;$('warning').value=cfg.warning;$('settingsStatus').textContent='';updateSettingsControls()};
 $('back').onclick=()=>{$('settings').classList.add('hidden');$('dashboard').classList.remove('hidden');render()};
 document.querySelectorAll('[data-hours]').forEach(b=>b.onclick=()=>{selectedTime=null;hours=Number(b.dataset.hours);document.querySelectorAll('[data-hours]').forEach(x=>x.classList.toggle('active',x===b));draw()});
 window.addEventListener('resize',draw);checkTelegramAccess();startDashboard();

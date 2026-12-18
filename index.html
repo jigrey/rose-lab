@@ -84,12 +84,12 @@ header h1{font:26px Georgia,serif;flex:1}
 </div>
 </section>
 <div id="authStatus" class="authbadge" role="status">Проверяем доступ Telegram…</div>
-<section id="settings" class="hidden"><div class="panel"><div class="panelhead"><h2>Настройки</h2><button id="back" class="iconbtn" aria-label="Назад">×</button></div><label class="field">Порог полива, г <input id="threshold" type="number" min="1" step="1" value="550"></label><label class="field">Окно расчёта, ч <input id="window" type="number" min="1" max="168" value="24"></label><label class="field">Предупредить за, ч <input id="warning" type="number" min="1" max="168" value="6"></label><label class="field">Telegram-уведомления <input id="alerts" type="checkbox" disabled></label><label class="field">Повторные напоминания <input id="repeats" type="checkbox" disabled></label><button id="save" class="save" disabled>Сохранить настройки</button><div id="settingsStatus" class="status" role="status"></div><p class="notice">Параметры прогноза сохраняются в Google Apps Script. Проверка каждые 10 минут. Повтор через 6 часов. С 23:00 до 08:00 МСК уведомления не приходят.</p></div></section>
+<section id="settings" class="hidden"><div class="panel"><div class="panelhead"><h2>Настройки</h2><button id="back" class="iconbtn" aria-label="Назад">×</button></div><label class="field">Порог полива, г <input id="threshold" type="number" min="1" step="1" value="550"></label><label class="field">Окно расчёта, ч <input id="window" type="number" min="1" max="168" value="24"></label><label class="field">Предупредить за, ч <input id="warning" type="number" min="1" max="168" value="6"></label><label class="field">Telegram-уведомления <input id="alerts" type="checkbox" disabled></label><label class="field">Повторные напоминания <input id="repeats" type="checkbox" disabled></label><button id="save" class="save" disabled>Сохранить настройки</button><div id="settingsStatus" class="status" role="status"></div><p class="notice">Проверка каждые 10 минут. Повтор через 6 часов. С 23:00 до 08:00 МСК уведомления не приходят.</p></div></section>
 </main><script>
  'use strict';
-const API='https://script.google.com/macros/s/AKfycbygcRjbEJqHln-QL5OmA3P0pKHcCUZHdYkqZ10_mTsC836u1KEFb27iH-drKLiJXQaCMQ/exec';
+const API='https://roselab.webtm.ru/v1/history';
 const AUTH_API='https://rose-lab-api.s-naumov-nyc.workers.dev/auth';
-const SETTINGS_API='https://rose-lab-api.s-naumov-nyc.workers.dev/settings';
+const SETTINGS_API='https://roselab.webtm.ru/v1/settings';
 const tg=window.Telegram?.WebApp;try{tg?.ready();tg?.expand()}catch(_){}
 const $=id=>document.getElementById(id);
 let cfg={threshold:550,window:24,warning:6},samples=[],hours=24,loaded=false,latestRate=null;
@@ -355,15 +355,10 @@ function draw(){
    }
  }
 }
-function loadAPI(){
- return new Promise((resolve,reject)=>{
-  const cb='roseLabData'+Date.now();const script=document.createElement('script');let finished=false;
-  const timeout=setTimeout(()=>done(new Error('Превышено время ожидания API')),15000);
-  function done(err,data){if(finished)return;finished=true;clearTimeout(timeout);delete window[cb];script.remove();err?reject(err):resolve(data)}
-  window[cb]=data=>done(null,data);
-  script.onerror=()=>done(new Error('Не удалось загрузить API'));
-  script.src=API+'?action=read&callback='+cb+'&_='+Date.now();document.head.appendChild(script);
- });
+async function loadAPI(){
+ const response=await fetch(API,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+ if(!response.ok)throw new Error('Не удалось загрузить измерения');
+ return response.json();
 }
 // Only normalized sensor readings and numeric forecast settings belong in this cache.
 const cacheKey='rose-lab:measurements:v1';
@@ -413,7 +408,7 @@ async function refresh(){
   if(data.settings){cfg.threshold=Number(data.settings.wateringThreshold)||550;cfg.window=Number(data.settings.calculationHours)||24;cfg.warning=Number(data.settings.warningHours)||6}
   loaded=true;
   syncState(false,'');
-  $('apiStatus').textContent='Данные из Google Sheets. Обновление каждые 10 минут.';
+  $('apiStatus').textContent='Обновление каждые 10 минут.';
   render();
   saveCache();
   if(!currentAdvice() && !adviceBusy)autoAdvice();

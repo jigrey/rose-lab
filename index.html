@@ -209,7 +209,7 @@ async function autoAdvice(){
   try{
     const response=await fetch('https://roselab.webtm.ru/v1/analysis',{
       method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
-      body:JSON.stringify({initData:tg.initData,latest:Math.floor(samples.at(-1).t/1000)}),signal:AbortSignal.timeout(55000)});
+      body:JSON.stringify({initData:tg.initData,threshold:cfg.threshold,latest:Math.floor(samples.at(-1).t/1000)}),signal:AbortSignal.timeout(55000)});
     if(!response.ok){
       text.textContent=({403:'Откройте приложение заново через Telegram.',409:'Жду свежих данных.',
         429:'Совет пока обновляется.'})[response.status]||'Совет пока недоступен.';
@@ -220,8 +220,7 @@ async function autoAdvice(){
     adviceThreshold=result.threshold;
     if(!currentAdvice()){text.textContent='Показания обновились. Прогноз по весу — под графиками.';return}
     adviceAt=Date.now();
-    const dry=result.status==='attention' && result.issues?.water===result.text &&
-      result.text?.includes('Пора полить') && samples.at(-1).w<=cfg.threshold;
+    const dry=result.water_due===true;
     adviceStatus=dry?'dry':result.status;
     showAdviceStatus();
     stamp.textContent='';
@@ -244,11 +243,11 @@ function render(){
   const eta=rate>0.05?(latest.w-cfg.threshold)/rate:Infinity;
   const due=latest && latest.w<=cfg.threshold;
   if(stale)setHealth('Нет свежих данных','','unknown');
-  else if(due)setHealth('Пора поливать','due','thirsty');
+  else if(due)setHealth('Вес у порога','soon','attention');
   else if(eta<=cfg.warning)setHealth('Скоро полив','soon','healthy');
   else setHealth('Всё хорошо','ok','healthy');
   showAdviceStatus();
-  $('forecastText').textContent=stale?'Прогноз приостановлен':due?'Вес достиг порога полива.':Number.isFinite(eta)?'Расчётный полив: '+fmtFull(latest.t+eta*3600000):'Пока недостаточно данных для прогноза';
+  $('forecastText').textContent=stale?'Прогноз приостановлен':due?'Вес достиг порога полива.':Number.isFinite(eta)?'Вес достигнет порога примерно '+fmtFull(latest.t+eta*3600000):'Пока недостаточно данных для прогноза';
   $('details').textContent='Порог полива: '+cfg.threshold+' г'+(rate==null?'':' · Потеря: '+(rate*24).toFixed(1).replace('.',',')+' г/сут');
   draw();
 }
@@ -417,7 +416,7 @@ async function refresh(){
   $('apiStatus').textContent='Данные из Google Sheets. Обновление каждые 10 минут.';
   render();
   saveCache();
-  if(!adviceAt && !adviceBusy)autoAdvice();
+  if(!currentAdvice() && !adviceBusy)autoAdvice();
   return true;
  }catch(err){
   syncState(false,loaded?'Не удалось обновить. Показаны сохранённые замеры.':'Не удалось загрузить измерения.');
